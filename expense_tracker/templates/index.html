@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกรายรับ-รายจ่าย</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card-summary { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .card-summary:hover { transform: translateY(-5px); }
+        .income-text { color: #2ecc71; font-weight: bold; }
+        .expense-text { color: #e74c3c; font-weight: bold; }
+        .table-container { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .btn-add { border-radius: 10px; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-primary">💰 Expense Tracker</h1>
+            <p class="text-muted">ระบบบันทึกรายรับ-รายจ่ายส่วนตัว</p>
+            <div class="mt-3">
+                <a href="/admin" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-gear-fill me-1"></i> เข้าสู่หน้าจัดการข้อมูล (Admin)
+                </a>
+            </div>
+        </div>
+
+        <!-- สรุปยอด -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3">
+                <div class="card card-summary p-4 bg-white text-center">
+                    <div class="text-muted mb-2">รายรับรวม</div>
+                    <h2 class="income-text">฿{{ "{:,.2f}".format(income) }}</h2>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card card-summary p-4 bg-white text-center">
+                    <div class="text-muted mb-2">รายจ่ายรวม</div>
+                    <h2 class="expense-text">฿{{ "{:,.2f}".format(expense) }}</h2>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card card-summary p-4 bg-primary text-white text-center">
+                    <div class="text-white-50 mb-2">ยอดเงินคงเหลือ</div>
+                    <h2 class="fw-bold">฿{{ "{:,.2f}".format(balance) }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- ฟอร์มเพิ่มข้อมูล -->
+        <div class="card card-summary p-4 mb-5">
+            <h5 class="mb-4"><i class="bi bi-plus-circle-fill me-2"></i>เพิ่มรายการใหม่</h5>
+            <form action="/add" method="POST" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">รายการ</label>
+                    <input type="text" name="title" class="form-control form-control-lg" placeholder="เช่น เงินเดือน, ค่ากาแฟ" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small">จำนวนเงิน</label>
+                    <input type="number" name="amount" step="0.01" class="form-control form-control-lg" placeholder="0.00" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small">ประเภท</label>
+                    <select name="type" class="form-select form-select-lg">
+                        <option value="income">รายรับ (+)</option>
+                        <option value="expense">รายจ่าย (-)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small">หมวดหมู่</label>
+                    <input type="text" name="category" class="form-control form-control-lg" placeholder="ทั่วไป">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-add w-100 fw-bold">บันทึก</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ตารางรายการ -->
+        <div class="table-container">
+            <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">ประวัติการทำรายการ</h5>
+                <span class="badge bg-light text-dark">{{ transactions|length }} รายการ</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">วันที่/เวลา</th>
+                            <th>รายการ</th>
+                            <th>หมวดหมู่</th>
+                            <th class="text-end">จำนวนเงิน</th>
+                            <th class="text-center">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in transactions %}
+                        <tr>
+                            <td class="ps-4 small text-muted">{{ item['date'][:16] }}</td>
+                            <td class="fw-bold">{{ item['title'] }}</td>
+                            <td><span class="badge rounded-pill bg-light text-dark border">{{ item['category'] or 'ทั่วไป' }}</span></td>
+                            <td class="text-end {{ 'income-text' if item['type'] == 'income' else 'expense-text' }}">
+                                {{ '+' if item['type'] == 'income' else '-' }} ฿{{ "{:,.2f}".format(item['amount']) }}
+                            </td>
+                            <td class="text-center">
+                                <a href="/delete/{{ item['id'] }}" class="btn btn-sm btn-outline-danger border-0" onclick="return confirm('ยืนยันการลบรายการนี้?')">
+                                    <i class="bi bi-trash3"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not transactions %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">ยังไม่มีข้อมูลรายการ</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

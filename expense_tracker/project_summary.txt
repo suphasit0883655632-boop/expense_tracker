@@ -1,0 +1,49 @@
+# บันทึกขั้นตอนการติดตั้งและใช้งาน: Expense Tracker (ฉบับสมบูรณ์)
+
+เอกสารนี้บันทึกขั้นตอนทั้งหมดเพื่อสร้าง รันแอปในเครื่อง และการนำขึ้นออนไลน์
+
+---
+
+## 1. การใช้งานออนไลน์ (Online Deployment - PythonAnywhere)
+**จุดเด่น:** ฟรี 100%, ไม่ต้องใช้บัตรเครดิต, ฐานข้อมูล SQLite ไม่หาย, เร็วกว่า Google Apps Script
+
+### ขั้นตอนสำคัญ:
+1.  **สมัคร:** ที่ PythonAnywhere.com (Beginner account)
+2.  **อัปโหลด:** ไฟล์ `app.py` และโฟลเดอร์ `templates` ไปที่ `/home/username/expense_tracker`
+3.  **ตั้งค่า Web App:** เลือก Flask (Python 3.10+)
+4.  **ตั้งค่า WSGI:**
+    ```python
+    import sys
+    path = '/home/username/expense_tracker'
+    if path not in sys.path: sys.path.append(path)
+    from app import app as application
+    ```
+5.  **Reload:** กดปุ่ม Reload ในหน้า Web และเข้าใช้งานผ่าน URL ของระบบ
+
+---
+
+## 2. การติดตั้งในเครื่องคอมพิวเตอร์ (Local Installation)
+
+### ขั้นตอนที่ดำเนินการแล้ว:
+- **Python:** ติดตั้งเวอร์ชัน 3.12 ผ่าน winget
+- **Library:** ติดตั้ง Flask เรียบร้อยแล้ว
+- **Path:** `C:\Users\Colas\AppData\Local\Programs\Python\Python312\python.exe`
+
+### วิธีรันในเครื่อง (ใช้ได้ทันที):
+1.  เปิด Terminal แล้วเข้าสู่โฟลเดอร์โปรเจกต์
+2.  รันคำสั่ง:
+    ```powershell
+    & "C:\Users\Colas\AppData\Local\Programs\Python\Python312\python.exe" app.py
+    ```
+3.  เปิดเว็บ: [http://127.0.0.1:5000](http://127.0.0.1:5000)
+
+---
+
+## 3. ฟีเจอร์ที่มีให้:
+- **หน้าหลัก:** สำหรับบันทึกรายการประจำวันและดูสรุปยอด
+- **หน้า Admin:** เข้าที่ `/admin` เพื่อดูตารางข้อมูลดิบและลบรายการ
+- **ส่งออก Excel:** ปุ่มดาวน์โหลด CSV สำหรับเปิดใน Excel ที่หน้า Admin
+
+---
+**วันที่:** วันจันทร์ที่ 9 มีนาคม 2569
+**โดย:** Gemini CLI
