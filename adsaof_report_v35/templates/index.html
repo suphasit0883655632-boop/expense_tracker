@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}"><meta name="app-today" content="{{ today }}"><meta name="app-mode" content="{{ mode }}">
+<title>AdsAof Report</title>
+<meta name="theme-color" content="#f4f7fb">
+<link rel="icon" href="{{ url_for('static',filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css',v='3.5') }}">
+<script defer src="{{ url_for('static',filename='app.js',v='3.5') }}"></script>
+</head>
+<body data-mode="{{ mode }}">
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading" class="loading" hidden><span class="spinner"></span><span id="loadingText">กำลังโหลดข้อมูล…</span></div>
+<section class="login" id="login">
+  <div class="login-art"><div class="brand"><span class="logo">A<span aria-hidden="true"></span></span><div><b>AdsAof</b><small>Report</small></div></div>
+    <div class="login-copy"><h1>วิเคราะห์โฆษณา<br><span>อย่างเป็นระบบ</span></h1><p>ติดตามค่าโฆษณา ยอดขาย และกำไรจากรายงาน Shopee และ Facebook Ads ได้ในที่เดียว</p>
+      <div class="login-features"><div><strong>✓</strong><span>รวมรายงานรายวันและ Sub ID</span></div><div><strong>✓</strong><span>ใช้งานออนไลน์และออฟไลน์</span></div><div><strong>✓</strong><span>แยกข้อมูลและสิทธิ์ผู้ใช้งาน</span></div></div>
+    </div>
+    <small class="login-foot">AdsAof Report · พื้นที่ข้อมูลส่วนตัว</small>
+  </div>
+  <div class="login-panel"><form id="loginForm" class="login-form"><div class="mobile-brand brand"><span class="logo">A<span aria-hidden="true"></span></span><div><b>AdsAof</b><small>Report</small></div></div><h2>ยินดีต้อนรับกลับมา</h2><p class="muted">เข้าสู่ระบบเพื่อดูข้อมูลธุรกิจของคุณ</p>
+    {% if not configured %}<div class="warning">ยังไม่ได้ตั้งค่าโปรแกรม ตรวจสอบไฟล์ .env และคู่มือติดตั้ง</div>{% endif %}
+    <label>อีเมล<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label>
+    <label>รหัสผ่าน<span class="password"><input name="password" type="password" autocomplete="current-password" required placeholder="กรอกรหัสผ่าน"><button id="showPassword" type="button" class="ghost">แสดง</button></span></label>
+    <button type="submit" class="primary wide">เข้าสู่ระบบ <span>→</span></button><p class="muted small">{% if mode == "local" %}เข้าสู่ระบบในเครื่องได้แม้ไม่มีอินเทอร์เน็ต{% else %}เข้าสู่ระบบออนไลน์ด้วยอีเมลและรหัสผ่านเดียวกับคอมหลัก{% endif %}</p>
+  </form></div>
+</section>
+<div id="workspace" hidden>
+<aside class="sidebar">
+ <div class="brand"><span class="logo">A<span aria-hidden="true"></span></span><div><b>AdsAof Report</b><small>จัดการรายงานโฆษณา</small></div></div>
+ <button type="button" id="collapseSidebar" class="collapse-sidebar" aria-label="ย่อแถบเมนู" aria-expanded="true" title="ย่อแถบเมนู">‹</button>
+ <nav id="nav">
+  <a href="#uploads" class="active" data-write><span>↑</span>อัปโหลดไฟล์</a>
+  <a href="#performance"><span>◉</span>ผลประกอบการ</a>
+  <a href="#accounts"><span>▣</span>บัญชีที่เชื่อมต่อ</a>
+  <a href="#daily"><span>▤</span>รายงานแยกรายวัน</a>
+  <a href="#visitors"><span>◎</span>Visitor และรายได้เพิ่ม</a>
+  <a href="#sub1"><span>◫</span>สรุป Sub ID 1</a>
+  <a href="#sub2"><span>▥</span>รายงาน Sub ID 2</a>
+  <a href="#goals"><span>◉</span>เป้าหมายรอบเดือน</a>
+  <a href="#history"><span>↻</span>ประวัติไฟล์</a>
+  <a href="#settings" data-admin hidden><span>≡</span>สมาชิกและสิทธิ์</a>
+ </nav>
+ <div class="sidebar-bottom"><div class="connection"><span class="status-dot"></span><div><span id="connectionText">SQLite / Supabase</span><small id="updated">รอโหลดข้อมูล</small></div></div><div class="profile"><div class="avatar" id="avatar">A</div><div><strong id="profileName">—</strong><small id="profileRole">—</small></div><button id="logout" class="ghost" title="ออกจากระบบ">ออก</button></div></div>
+</aside>
+<main class="main">
+ <header id="reportHeader" class="topbar report-header">
+  <div class="report-header-line">
+   <div class="report-brand"><button id="menuToggle" class="ghost mobile-menu" type="button" aria-label="เปิดหรือปิดเมนู" aria-expanded="false">☰</button><span class="top-label">AdsAof Report</span></div>
+   <div class="top-actions"><span class="live-label"><span class="status-dot" id="topDot"></span><span id="modeLabel">Hybrid</span></span><button class="ghost" id="thisMonth" type="button">เดือนนี้</button><button class="outline" id="refreshTop" type="button">↻ โหลดใหม่</button></div>
+  </div>
+  <form id="reportFilters" class="report-filter-bar" aria-label="ตัวกรองรายงาน">
+   <label id="ownerFilterLabel" class="scope-field" hidden>ผู้ใช้งาน<select id="ownerFilter"><option value="all">ทุกผู้ใช้</option></select></label>
+   <label class="scope-field account-field">บัญชี Shopee<select id="accountFilter"></select></label>
+   <div class="report-dates">
+    <label>จากวันที่<input id="dateFrom" type="date" required aria-describedby="rangeError"></label>
+    <label>ถึงวันที่<input id="dateTo" type="date" required aria-describedby="rangeError"></label>
+    <button class="primary" id="apply" type="submit">ดูผล</button>
+   </div>
+   <input id="start" type="hidden"><input id="end" type="hidden">
+   <p id="rangeError" class="range-error" role="status" hidden></p>
+  </form>
+ </header>
+ <section id="uploads" class="section" data-write><div class="section-intro"><div><h1>อัปโหลดไฟล์รายงาน</h1><p class="muted">ระบบอ่านวันที่จากรายงานโดยอัตโนมัติ · CSV, XLSX, XLS ไม่เกิน 10 MB ต่อไฟล์</p></div><button type="button" id="quickAddAccount" class="outline">+ เพิ่มบัญชี</button></div>
+ <div class="panel"><form id="uploadForm"><div class="inline upload-account"><label>บัญชีที่ต้องการบันทึก<select name="account" class="account-choice" required></select></label></div>
+ <div class="upload-grid"><div class="upload-box"><div class="upload-icon">▤</div><h3>รายงานคำสั่งซื้อ Shopee</h3><p>ยอดขาย ค่าคอมมิชชัน ออเดอร์</p><label class="file-label">AffiliateCommissionReport<input type="file" name="orders" accept=".csv,.xlsx,.xls"></label></div>
+ <div class="upload-box"><div class="upload-icon">FB</div><h3>รายงาน Facebook Ads รายวัน</h3><p>ค่าโฆษณาและคลิกลิงก์รายวัน</p><label>บัญชีโฆษณา 1<input type="file" name="ads1" accept=".csv,.xlsx,.xls"></label><label>บัญชีโฆษณา 2<input type="file" name="ads2" accept=".csv,.xlsx,.xls"></label><label>บัญชีโฆษณา 3<input type="file" name="ads3" accept=".csv,.xlsx,.xls"></label></div>
+ <div class="upload-box"><div class="upload-icon">◎</div><h3>รายงานคลิกจาก Shopee</h3><p>คลิกตาม Sub ID และเวลาคลิก</p><label>WebsiteClickReport<input type="file" name="clicks" accept=".csv,.xlsx,.xls"></label></div></div>
+ 
+ <p class="upload-replace-note">ใช้รายงานครบวัน · การอัปโหลดวันเดิมจะแทนที่ข้อมูลเฉพาะบัญชี ประเภท และช่องเดียวกัน</p><button type="submit" class="primary wide">อัปโหลดและประมวลผล</button><div id="uploadResults" aria-live="polite"></div><button type="button" id="viewUploadResults" class="outline" hidden>ดูผลประกอบการที่นำเข้าสำเร็จ →</button></form></div></section>
+ <section id="performance" class="section result-section">
+ <div id="overview" class="report-controls">
+ <div class="section-intro"><div><h1>ผลประกอบการ</h1></div><a href="#uploads" class="outline link-button" data-write>↑ อัปโหลดเพิ่ม</a></div>
+ <details class="panel sync-panel"><summary class="sync-heading"><span id="syncPill" class="pill good">กำลังตรวจสอบ</span><strong id="syncTitle">สถานะการซิงก์</strong><span id="syncVersion" class="muted small"></span></summary><p id="syncMessage" class="muted small">รอข้อมูลสถานะ</p><div class="sync-bottom"><span id="syncTime" class="muted small"></span><button id="syncNow" class="outline" type="button" data-admin hidden>↻ ซิงก์ตอนนี้</button></div></details><div id="coverage" class="coverage"></div>
+ </div>
+
+  <div class="panel net-card"><div class="panel-head"><div><h2>กำไรสุทธิรวมในช่วงที่เลือก</h2><p>รายได้หักค่าโฆษณาและอัตราตั้งค่า</p></div><div id="netTotal" class="net-number">—</div></div><p class="muted small" id="netRange"></p><div id="netList"></div><p class="muted small">หัก ณ ที่จ่ายใช้เพื่อประมาณกระแสเงินสด ไม่ใช่การสรุปภาษีจริง</p></div>
+
+ <div class="kpis" id="kpis"></div>
+  <div class="panel commission-panel"><div class="panel-head"><div><h2>รายละเอียดค่าคอมมิชชัน</h2><p id="commissionRange">ยอดขายและค่าคอมมิชชันตามช่วงวันที่</p></div></div><div class="commission-wrap"><div id="donut" class="donut"><div><small>ค่าคอมสุทธิรวม</small><strong id="donutValue">—</strong></div></div><div id="commissionDetail" class="commission-detail"></div></div></div>
+ </section>
+ <section id="accounts" class="section"><div class="section-intro"><div><h2>บัญชีที่เชื่อมต่อ</h2><p class="muted">เลือกบัญชีเพื่อดูข้อมูลแยกรายบัญชี</p></div><button type="button" id="addAccount" data-write class="primary">+ เพิ่มบัญชี</button></div><div data-write><div id="accountEditor" class="panel" hidden><h3 id="accountEditorTitle">เพิ่มบัญชี Shopee</h3><form id="accountForm" class="form-grid"><input type="hidden" name="id"><label>ชื่อบัญชี<input name="name" maxlength="80" required></label><label id="accountOwnerLabel" hidden>เจ้าของข้อมูล<select name="owner_id" id="accountOwner"></select></label><label>สถานะ<select name="active"><option value="true">ใช้งาน</option><option value="false">ระงับ</option></select></label><button class="primary">บันทึกบัญชี</button><button type="button" class="outline" id="cancelAccount">ยกเลิก</button></form><p id="transferHint" class="small muted" hidden>เปลี่ยนเจ้าของ = ย้ายรายงาน ไฟล์ VST รายได้ เป้าหมาย และหมายเหตุทั้งหมดของบัญชีไปยังเจ้าของใหม่</p></div></div><div id="accountCards" class="account-cards"></div></section>
+ <section id="visitors" class="section"><div class="section-intro"><div><h2>บันทึกรายได้และ Visitor</h2><p class="muted">กรอกข้อมูลที่ไม่มีในรายงานนำเข้า</p></div></div> <div class="panel income-panel"><div class="panel-head"><div><h2>รายได้เพิ่มเติมรายเดือน</h2><p>โบนัส CashBack หรือรายได้อื่น บันทึกวันที่รับรู้รายได้เพื่อรวมในช่วงวันที่ที่เลือก</p></div></div>
+ <form data-write id="incomeForm" class="income-grid"><input type="hidden" name="id"><div class="income-context"><label>บัญชี<select name="account" class="account-choice" required></select></label><label>วันที่รับรู้<input type="date" name="day" required></label><p class="muted small">เลือกวันที่รับรู้รายได้จริง</p></div><div class="income-fields"><label>รายการรายได้<input name="name" list="incomeTypes" required placeholder="โบนัส"></label><datalist id="incomeTypes"><option value="โบนัส"><option value="CashBack"></datalist><label>จำนวนเงิน<input type="number" name="amount" step="0.01" min="0" required></label><label>สถานะ<select name="status"><option value="pending">ยังไม่ทำจ่าย</option><option value="paid">ทำจ่ายแล้ว</option></select></label><label>หมายเหตุ<input name="note" placeholder="เช่น จ่ายวันที่ 15"></label><div class="income-actions"><button type="button" class="outline" id="clearIncome">+ เพิ่มรายการ</button><button class="primary">บันทึกรายได้</button></div></div></form><div id="incomeTable" class="table-wrap"></div><div id="incomeTotal" class="income-total"></div></div>
+<div class="panel"><h3>บันทึก VST รายวัน</h3><form data-write id="visitorForm" class="form-grid visitor-grid"><label>บัญชี<select name="account" class="account-choice" required></select></label><label>วันที่<input type="date" name="day" required></label><label>Sub ID 1<input name="sub1" list="sub1Options" required placeholder="16DEC26FBSPCAD"></label><label>ยอด VST<input type="number" name="vst" min="0" step="1" required></label><button class="primary">บันทึก VST</button></form><datalist id="sub1Options"></datalist><p class="small muted">กรอกซ้ำวันเดียวกัน / บัญชี / Sub ID 1 จะเป็นการแก้ไขยอดเดิม</p><div id="visitorTable" class="table-wrap"></div></div>
+</section>
+ <section id="daily" class="section"><div class="section-intro"><div><h2>ข้อมูลรายวัน</h2><p class="muted">สรุปตามบัญชีและวันที่จริงในรายงาน</p></div><button class="outline" data-export="daily">↓ CSV</button></div><div class="panel"><div class="table-wrap" id="dailyTable"></div><div id="dailySummary" class="table-summary"></div></div></section>
+ <section id="sub1" class="section"><div class="section-intro"><div><h2>สรุป Sub ID 1</h2><p class="muted">ประสิทธิภาพแยกตามรหัสหลัก</p></div><button class="outline" data-export="sub1">↓ CSV</button></div><div class="panel"><div id="sub1Table" class="table-wrap"></div></div></section>
+ <section id="sub2" class="section"><div class="section-intro"><div><h2>รายงานแยก Sub ID 2</h2><p class="muted" id="sub2Range">แสดงข้อมูลจากรายงานจริงตามช่วงวันที่</p></div><button class="outline" data-export="sub2">↓ CSV</button></div>
+ <div class="panel sub-report-panel"><div class="filter sub-filter"><label>ค้นหา Sub ID 1<input id="search1" placeholder="เช่น 16DEC26FBSPCAD"></label><label>ค้นหา Sub ID 2<input id="search2" placeholder="เช่น G9"></label><button id="searchSub" class="primary" type="button">ค้นหา</button><span id="subCount" class="muted"></span></div><div class="sub-toolbar"><div class="legend group-legend"><span class="chip traffic">ข้อมูลคลิก</span><span class="chip money-group">ต้นทุนและรายได้</span><span class="chip result-group">ผลกำไร</span></div><label>เรียงตาม<select id="sortSub"><option value="spend">ค่าแอดสูงสุด</option><option value="commission">ค่าคอมสูงสุด</option><option value="profit">กำไรสูงสุด</option><option value="roi">ROI สูงสุด</option><option value="orders">ออเดอร์สูงสุด</option></select></label><a href="#sub2Notes" class="outline link-button">เปิดหมายเหตุ</a></div><div class="legend recommendations"><span class="pill positive">กำไร</span><span class="pill good">ดี −1 ถึง −20%</span><span class="pill watch">เฝ้าระวัง −20 ถึง −50%</span><span class="pill negative">ต่ำกว่า −50%</span></div><div id="sub2Table" class="table-wrap"></div><p class="small muted">คำแนะนำจาก ROI ของช่วงที่เลือก ไม่ใช่คำสั่งปรับแอดจริง หากข้อมูลไม่ครบจะไม่แสดงคำแนะนำ</p></div>
+ <div class="panel" id="sub2Notes"><h3>หมายเหตุราย Sub ID 2</h3><form data-write id="noteForm" class="form-grid note-grid"><label>บัญชี<select name="account" class="account-choice" required></select></label><label>วันที่<input type="date" name="day" required></label><label>Sub ID 1<input name="sub1" required list="sub1Options"></label><label>Sub ID 2<input name="sub2" required></label><label>หมายเหตุ<input name="note" placeholder="ล้างข้อความเพื่อเอาหมายเหตุเดิมออก"></label><button class="primary">บันทึก</button></form><div id="notesTable" class="table-wrap"></div></div></section>
+ <section id="goals" class="section"><div class="section-intro"><div><h2>เป้าหมายรอบเดือน</h2><p class="muted">แบ่งรอบ 1–15 และ 16–สิ้นเดือน แยก Sub ID 1</p></div><label>เดือน<input type="month" id="goalMonth"></label></div><div class="panel goal-create" data-write><form data-write id="goalForm" class="form-grid"><label>บัญชี<select name="account" class="account-choice" required></select></label><label>รอบ<select name="half"><option value="1">1–15</option><option value="2">16–สิ้นเดือน</option></select></label><label>Sub ID 1<input name="sub1" list="sub1Options" required></label><label>เป้าค่าแอด<input type="number" name="spend" min="0" step=".01" value="0" required></label><label>เป้าออเดอร์<input type="number" name="orders" min="0" value="0" required></label><label>เป้า VST<input type="number" name="vst" min="0" value="0" required></label><button class="primary">บันทึกเป้าหมาย</button></form></div><div class="goal-columns"><div class="panel"><h3>รอบวันที่ 1–15</h3><div id="goal1"></div></div><div class="panel"><h3>รอบวันที่ 16–สิ้นเดือน</h3><div id="goal2"></div></div></div></section>
+ <section id="trendSection" class="section"> <div class="panel"><div class="panel-head"><div><h2>แนวโน้มรายวัน</h2><p>ค่าแอดรวม VAT เทียบกับค่าคอมมิชชัน</p></div><div class="legend"><span><i class="legend-dot spend"></i>ค่าแอด</span><span><i class="legend-dot earned"></i>ค่าคอม</span></div></div><div id="trend" class="chart"></div></div></section>
+ <section id="history" class="section"><div class="section-intro"><div><h2>ประวัติไฟล์</h2><p class="muted">ค้นหา ดาวน์โหลด หรือลบไฟล์ที่นำเข้า</p></div></div><div class="panel history-panel"><form id="historySearchForm" class="history-toolbar"><label>ค้นหาชื่อไฟล์<input id="historySearch" maxlength="240" placeholder="ชื่อไฟล์ CSV หรือ Excel"></label><button class="outline" type="submit">ค้นหา</button><button class="ghost" type="button" id="clearHistorySearch">ล้าง</button><span id="historyCount" class="muted"></span></form><div id="historyTable" class="table-wrap"></div><div class="history-pagination"><button type="button" class="outline" id="historyPrev">‹ ก่อนหน้า</button><span id="historyPage" class="muted"></span><button type="button" class="outline" id="historyNext">ถัดไป ›</button></div><p class="muted small">ลบเฉพาะข้อมูลที่ยังมาจากไฟล์นั้น ไม่กระทบไฟล์ที่อัปโหลดแทนภายหลัง สำเนาสำรองยังเก็บไว้</p></div>
+ <details class="panel advanced-delete" data-admin hidden><summary>ลบข้อมูลตามวันที่ (Admin)</summary><p class="muted">ไม่ลบไฟล์ต้นฉบับ ไม่ลบรายได้เพิ่มและ VST</p><form id="deleteForm" class="form-grid"><label>บัญชี<select class="account-choice" name="account" required></select></label><label>วันที่<input type="date" name="day" required></label><label>ประเภท<select name="kind"><option value="orders">คำสั่งซื้อ</option><option value="clicks">คลิก Shopee</option><option value="ads">Facebook Ads</option></select></label><label>ช่องแอด<select name="slot"><option>1</option><option>2</option><option>3</option></select></label><button class="danger">ลบข้อมูลวันนี้</button></form></details></section>
+ <section id="settings" class="section" data-admin hidden><div class="section-intro"><div><h2>ตั้งค่าและสมาชิก</h2><p class="muted">อัตราประมาณการและการกำหนดสิทธิ์ผู้ใช้</p></div></div><div class="panel"><h3>อัตราสำหรับคำนวณ</h3><form id="settingsForm" class="form-grid"><label>VAT ค่าแอด (%)<input type="number" min="0" max="100" step="0.01" name="vat" required></label><label>ค่าบริการ (%)<input type="number" min="0" max="100" step="0.01" name="fee" required></label><label>หัก ณ ที่จ่าย (%)<input type="number" min="0" max="100" step="0.01" name="tax" required></label><button class="primary">บันทึกอัตรา</button></form></div>
+ <div class="panel"><div class="panel-head"><div><h3>สมาชิกและสิทธิ์</h3><p>ดูและจัดการสมาชิกทุกคน</p></div><span id="memberCount" class="chip"></span></div><form id="memberForm" class="form-grid"><input type="hidden" name="id"><label>อีเมล<input name="email" type="email" required placeholder="name@example.com"></label><label>รหัสผ่าน<input name="password" type="password" minlength="10" placeholder="ตั้งใหม่ / ว่างเพื่อคงเดิม"></label><label>ชื่อแสดง<input name="display_name" required></label><label>สิทธิ์<select name="role"><option value="user">User</option><option value="admin">Admin</option></select></label><label>สถานะ<select name="active"><option value="true">ใช้งาน</option><option value="false">ระงับ</option></select></label><button class="primary">บันทึกสมาชิก</button><button type="button" id="newMember" class="outline">สมาชิกใหม่</button></form><div id="membersTable" class="table-wrap"></div></div></section>
+ <footer>AdsAof Report · Hybrid V3.5</footer>
+</main></div>
+</body></html>
